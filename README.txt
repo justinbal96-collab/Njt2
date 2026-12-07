@@ -1,2 +1,0 @@
-School demo only, not valid for travel.
-Serve this folder over HTTP(S), for example using a static web host. Open index.html, choose Settings, select an already-cropped PNG/JPEG/WebP and return to the demo. Reset to Default restores the bundled bar. The upload is stored per browser/origin, not synced across devices. No QR or real fare validation is included. The older standalone.html is not included. Demo preferences use separate storage keys from the original app.
