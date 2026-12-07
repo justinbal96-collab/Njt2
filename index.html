@@ -13,7 +13,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20260325b" />
     <link rel="icon" type="image/png" href="app-icon.png?v=20260325b" />
-    <link rel="stylesheet" href="styles.css?v=20260518c" />
+    <link rel="stylesheet" href="styles.css?v=20260521barwidthfix" />
   </head>
   <body>
     <div class="phone-shell">
@@ -49,9 +49,10 @@
           <div class="ticket-footer">
             <div class="pulse-bar" id="pulseBar" aria-hidden="true">
               <img
-                src="flashing-bar-cropped.png?v=20260518a"
+                id="pulseBarImg"
+                src="flashing-bar.png?v=20260521barwidthfix"
                 alt=""
-                onerror="if (!this.dataset.fallback) { this.dataset.fallback = '1'; this.src = 'assets/flashing-bar-cropped.png?v=20260518a'; }"
+                onerror="if (!this.dataset.fallback && !this.src.startsWith('data:')) { this.dataset.fallback = '1'; this.src = 'assets/flashing-bar.png?v=20260521barwidthfix'; }"
               />
             </div>
 
@@ -71,6 +72,6 @@
       </main>
     </div>
 
-    <script src="app.js?v=20260518c"></script>
+    <script src="app.js?v=20261206colorbar"></script>
   </body>
 </html>

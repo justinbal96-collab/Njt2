@@ -9,13 +9,13 @@
     <meta name="theme-color" content="#1c87d9" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>QR Frame Color</title>
+    <title>Ticket Settings</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20260325b" />
     <link rel="icon" type="image/png" href="app-icon.png?v=20260325b" />
     <style>
       * { box-sizing: border-box; }
-      html, body { height: 100%; margin: 0; }
+      html, body { min-height: 100%; margin: 0; }
       body {
         background: #f0f0f0;
         font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
@@ -50,7 +50,7 @@
         font-weight: 620;
       }
       .content {
-        padding: 32px 24px;
+        padding: 28px 24px calc(36px + env(safe-area-inset-bottom));
         width: 100%;
         display: flex;
         flex-direction: column;
@@ -176,6 +176,75 @@
         text-align: center;
         font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
       }
+      .bar-section {
+        width: 100%;
+        max-width: 320px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding-top: 8px;
+        border-top: 1px solid #d8dce2;
+      }
+      .bar-preview-wrap {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      .bar-preview {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-width: 100%;
+      }
+      .bar-actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .file-input-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        border: 0;
+      }
+      .secondary-btn {
+        appearance: none;
+        border: 1px solid #d5d9de;
+        background: #fff;
+        border-radius: 10px;
+        padding: 11px 12px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #1c232b;
+        text-align: center;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .secondary-btn:active {
+        opacity: 0.85;
+      }
+      .secondary-btn.reset-btn {
+        color: #c62828;
+      }
+      .bar-status {
+        margin: 0;
+        font-size: 13px;
+        color: #4f5660;
+        text-align: center;
+        min-height: 18px;
+      }
+      .bar-status.is-error {
+        color: #c62828;
+      }
       .save-btn {
         width: 100%;
         max-width: 280px;
@@ -187,7 +256,7 @@
         font-size: 18px;
         font-weight: 600;
         cursor: pointer;
-        margin-top: 8px;
+        margin-top: 4px;
       }
       .save-btn:active {
         opacity: 0.85;
@@ -197,7 +266,7 @@
   <body>
     <div class="header">
       <a href="index.html" aria-label="Back">‹</a>
-      <h1>QR Frame Color</h1>
+      <h1>Ticket Settings</h1>
       <span></span>
     </div>
     <div class="content">
@@ -240,8 +309,8 @@
             <span class="preset-swatch" style="background:#FF5C5C;"></span>
             Red
           </button>
-          <button class="preset-btn" type="button" data-preset-color="#992991">
-            <span class="preset-swatch" style="background:#992991;"></span>
+          <button class="preset-btn" type="button" data-preset-color="#b16ab2">
+            <span class="preset-swatch" style="background:#b16ab2;"></span>
             Purple
           </button>
           <button class="preset-btn" type="button" data-preset-color="#BAD2E5">
@@ -254,6 +323,7 @@
           </button>
         </div>
       </div>
+
       <div class="zones-wrap">
         <label class="zones-label" for="zoneInput">Zones</label>
         <input
@@ -265,15 +335,50 @@
           value="4"
         />
       </div>
+
+      <div class="bar-section">
+        <label for="barUpload">Color Bar Image</label>
+        <div class="bar-preview-wrap">
+          <img
+            id="barPreview"
+            class="bar-preview"
+            src="flashing-bar.png?v=20260521barwidthfix"
+            alt="Color bar preview"
+            onerror="if (!this.dataset.fallback && !this.src.startsWith('data:')) { this.dataset.fallback = '1'; this.src = 'assets/flashing-bar.png?v=20260521barwidthfix'; }"
+          />
+        </div>
+        <input
+          type="file"
+          id="barUpload"
+          class="file-input-hidden"
+          accept="image/png,image/*"
+        />
+        <div class="bar-actions">
+          <label class="secondary-btn" for="barUpload">Upload Image</label>
+          <button class="secondary-btn reset-btn" type="button" id="resetBarBtn">
+            Reset Default
+          </button>
+        </div>
+        <p class="bar-status" id="barStatus" aria-live="polite"></p>
+      </div>
+
       <button class="save-btn" id="saveBtn">Save</button>
     </div>
     <script>
       const DEFAULT_COLOR = "#0066ff";
       const DEFAULT_ZONE = "4";
+      const CUSTOM_BAR_STORAGE_KEY = "customColorBar";
+      const DEFAULT_BAR_SRC = "flashing-bar.png?v=20260521barwidthfix";
+      const MAX_DIRECT_PNG_BYTES = 1500000;
+
       const preview = document.getElementById("preview");
       const colorPicker = document.getElementById("colorPicker");
       const hexInput = document.getElementById("hexInput");
       const zoneInput = document.getElementById("zoneInput");
+      const barUpload = document.getElementById("barUpload");
+      const barPreview = document.getElementById("barPreview");
+      const resetBarBtn = document.getElementById("resetBarBtn");
+      const barStatus = document.getElementById("barStatus");
       const saveBtn = document.getElementById("saveBtn");
       const presetButtons = document.querySelectorAll("[data-preset-color]");
 
@@ -296,12 +401,76 @@
         return String(parseInt(trimmed, 10));
       }
 
+      function setBarStatus(message, isError = false) {
+        barStatus.textContent = message;
+        barStatus.classList.toggle("is-error", isError);
+      }
+
+      function syncBarPreview() {
+        const savedBar = localStorage.getItem(CUSTOM_BAR_STORAGE_KEY);
+        if (savedBar && savedBar.startsWith("data:image/")) {
+          barPreview.src = savedBar;
+          setBarStatus("Using custom color bar.");
+        } else {
+          delete barPreview.dataset.fallback;
+          barPreview.src = DEFAULT_BAR_SRC;
+          setBarStatus("Using default color bar.");
+        }
+      }
+
+      function encodeImageAsPng(img, maxWidth) {
+        const scale = maxWidth ? Math.min(1, maxWidth / img.naturalWidth) : 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL("image/png");
+      }
+
+      function persistBarDataUrl(dataUrl) {
+        localStorage.setItem(CUSTOM_BAR_STORAGE_KEY, dataUrl);
+        barPreview.src = dataUrl;
+        setBarStatus("Custom color bar saved.");
+      }
+
+      function saveImageWithPngFallback(img, directPngDataUrl) {
+        if (directPngDataUrl) {
+          try {
+            persistBarDataUrl(directPngDataUrl);
+            return;
+          } catch (err) {
+            // Fall through to lossless PNG proportional resize if quota is exceeded
+          }
+        }
+
+        const targetWidths = [null, 1200, 909, 600];
+        for (const maxWidth of targetWidths) {
+          try {
+            const pngDataUrl = encodeImageAsPng(img, maxWidth);
+            persistBarDataUrl(pngDataUrl);
+            return;
+          } catch (err) {
+            // Try next smaller proportional width if localStorage quota is exceeded
+          }
+        }
+
+        setBarStatus(
+          "Image is too large for browser storage. Crop tightly to the color bar and try again.",
+          true
+        );
+      }
+
       const savedRaw = localStorage.getItem("qrFrameColor");
       const legacyDefaultColors = new Set(["#ff5c5c", "#ff0000", "#3385fe"]);
-      const saved = savedRaw && !legacyDefaultColors.has(savedRaw.trim().toLowerCase()) ? savedRaw : DEFAULT_COLOR;
+      const saved =
+        savedRaw && !legacyDefaultColors.has(savedRaw.trim().toLowerCase())
+          ? savedRaw
+          : DEFAULT_COLOR;
       const savedZone = normalizeZone(localStorage.getItem("zoneNumber")) || DEFAULT_ZONE;
       setColor(saved);
       zoneInput.value = savedZone;
+      syncBarPreview();
 
       function setColor(color) {
         const normalized = normalizeHex(color) || DEFAULT_COLOR;
@@ -331,6 +500,53 @@
           setColor(button.dataset.presetColor);
         });
       });
+
+      barUpload.addEventListener("change", (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        setBarStatus("Processing image...");
+
+        const reader = new FileReader();
+        reader.onerror = () => {
+          setBarStatus("Could not read the selected image.", true);
+        };
+        reader.onload = (loadEvent) => {
+          const rawDataUrl = loadEvent.target.result;
+          const isPng =
+            file.type === "image/png" ||
+            (typeof rawDataUrl === "string" && rawDataUrl.startsWith("data:image/png"));
+
+          if (isPng && file.size <= MAX_DIRECT_PNG_BYTES) {
+            try {
+              persistBarDataUrl(rawDataUrl);
+              return;
+            } catch (err) {
+              // Fall through to Image decode + proportional PNG fallback
+            }
+          }
+
+          const img = new Image();
+          img.onerror = () => {
+            setBarStatus("Unsupported image format. Please choose a PNG or photo.", true);
+          };
+          img.onload = () => {
+            saveImageWithPngFallback(img, isPng ? rawDataUrl : null);
+          };
+          img.src = rawDataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      resetBarBtn.addEventListener("click", () => {
+        localStorage.removeItem(CUSTOM_BAR_STORAGE_KEY);
+        delete barPreview.dataset.fallback;
+        barPreview.src = DEFAULT_BAR_SRC;
+        barUpload.value = "";
+        setBarStatus("Restored default color bar.");
+      });
+
+      window.addEventListener("pageshow", syncBarPreview);
 
       saveBtn.addEventListener("click", () => {
         const normalizedColor = normalizeHex(colorPicker.value) || DEFAULT_COLOR;

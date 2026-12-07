@@ -193,10 +193,10 @@ h2 {
 }
 
 .pulse-bar {
-  height: 10px;
-  width: 100vw;
-  margin: 0 0 17px;
-  transform: translateX(-36px);
+  height: 10.35px;
+  width: 86.4%;
+  margin: 0 auto 17px;
+  transform: none;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -235,7 +235,7 @@ h2 {
 .expires {
   margin: 16px 0 0;
   text-align: center;
-  font-size: 22px;
+  font-size: 19px;
   line-height: 1;
   font-weight: 760;
   letter-spacing: -0.02em;
@@ -291,11 +291,11 @@ h2 {
   }
 
   .pulse-bar {
-    height: 10px;
-    width: 100vw;
-  margin: 0 0 17px;
-  transform: translateX(-36px);
-  overflow: hidden;
+    height: 10.35px;
+    width: 86.4%;
+    margin: 0 auto 17px;
+    transform: none;
+    overflow: hidden;
   }
 
   .progress-track {
@@ -305,7 +305,7 @@ h2 {
 
   .expires {
     margin-top: 16px;
-    font-size: 22px;
+    font-size: 19px;
   }
 
   .validator-link {
