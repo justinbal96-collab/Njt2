@@ -9,10 +9,8 @@
     <meta name="theme-color" content="#1c87d9" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>QR Frame Color</title>
+    <title>School Demo Settings</title>
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20260325b" />
-    <link rel="icon" type="image/png" href="app-icon.png?v=20260325b" />
     <style>
       * { box-sizing: border-box; }
       html, body { height: 100%; margin: 0; }
@@ -192,6 +190,10 @@
       .save-btn:active {
         opacity: 0.85;
       }
+      .bar-settings { width: 100%; max-width: 280px; display: grid; gap: 10px; }
+      .bar-settings img { display: block; width: 100%; height: auto; max-height: 70px; object-fit: contain; }
+      .bar-settings .preset-btn { justify-content: center; }
+      .bar-status { font-size: 12px; color: #3b4047; margin: 0; }
     </style>
   </head>
   <body>
@@ -240,8 +242,8 @@
             <span class="preset-swatch" style="background:#FF5C5C;"></span>
             Red
           </button>
-          <button class="preset-btn" type="button" data-preset-color="#992991">
-            <span class="preset-swatch" style="background:#992991;"></span>
+          <button class="preset-btn" type="button" data-preset-color="#b16ab2">
+            <span class="preset-swatch" style="background:#b16ab2;"></span>
             Purple
           </button>
           <button class="preset-btn" type="button" data-preset-color="#BAD2E5">
@@ -265,6 +267,13 @@
           value="4"
         />
       </div>
+      <section class="bar-settings" aria-label="Demo color bar settings">
+        <label for="demoBarUpload">Color Bar Image</label>
+        <img id="demoBarPreview" src="demo-bar.png" alt="Color bar preview" />
+        <input type="file" id="demoBarUpload" accept="image/png,image/jpeg,image/webp" />
+        <button type="button" class="preset-btn" id="demoBarReset">Reset to Default</button>
+        <p class="bar-status" id="demoBarStatus" role="status">Choose an already-cropped image.</p>
+      </section>
       <button class="save-btn" id="saveBtn">Save</button>
     </div>
     <script>
@@ -296,10 +305,10 @@
         return String(parseInt(trimmed, 10));
       }
 
-      const savedRaw = localStorage.getItem("qrFrameColor");
+      const savedRaw = localStorage.getItem("schoolDemoQrFrameColor");
       const legacyDefaultColors = new Set(["#ff5c5c", "#ff0000", "#3385fe"]);
       const saved = savedRaw && !legacyDefaultColors.has(savedRaw.trim().toLowerCase()) ? savedRaw : DEFAULT_COLOR;
-      const savedZone = normalizeZone(localStorage.getItem("zoneNumber")) || DEFAULT_ZONE;
+      const savedZone = normalizeZone(localStorage.getItem("schoolDemoZoneNumber")) || DEFAULT_ZONE;
       setColor(saved);
       zoneInput.value = savedZone;
 
@@ -335,9 +344,64 @@
       saveBtn.addEventListener("click", () => {
         const normalizedColor = normalizeHex(colorPicker.value) || DEFAULT_COLOR;
         const normalizedZone = normalizeZone(zoneInput.value) || DEFAULT_ZONE;
-        localStorage.setItem("qrFrameColor", normalizedColor);
-        localStorage.setItem("zoneNumber", normalizedZone);
+        localStorage.setItem("schoolDemoQrFrameColor", normalizedColor);
+        localStorage.setItem("schoolDemoZoneNumber", normalizedZone);
         window.location.href = "index.html";
+      });
+
+      const DEMO_BAR_KEY = "schoolDemoColorBar";
+      const barInput = document.getElementById("demoBarUpload");
+      const barPreview = document.getElementById("demoBarPreview");
+      const barStatus = document.getElementById("demoBarStatus");
+      const barReset = document.getElementById("demoBarReset");
+      const defaultBar = barPreview.getAttribute("src");
+      let revision = 0;
+      try {
+        const savedBar = localStorage.getItem(DEMO_BAR_KEY);
+        if (savedBar && savedBar.startsWith("data:image/png;base64,")) barPreview.src = savedBar;
+      } catch (_) { barStatus.textContent = "Browser storage is unavailable."; }
+      barInput.addEventListener("change", async () => {
+        const file = barInput.files[0];
+        if (!file) return;
+        const current = ++revision;
+        saveBtn.disabled = true;
+        barStatus.textContent = "Preparing image…";
+        let url;
+        try {
+          if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error("Choose a PNG, JPEG or WebP image.");
+          url = URL.createObjectURL(file);
+          const image = new Image();
+          await new Promise((resolve, reject) => {
+            image.onload = resolve;
+            image.onerror = () => reject(new Error("Could not open this image."));
+            image.src = url;
+          });
+          if (current !== revision) return;
+          const scale = Math.min(1, 1024 / image.naturalWidth, 256 / image.naturalHeight);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+          canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+          const data = canvas.toDataURL("image/png");
+          localStorage.setItem(DEMO_BAR_KEY, data);
+          barPreview.src = data;
+          barStatus.textContent = "Image saved. Return to the demo to view it.";
+        } catch (error) {
+          if (current === revision) barStatus.textContent = "Image not saved. " + (error.name === "QuotaExceededError" ? "Browser storage is full." : error.message);
+        } finally {
+          if (url) URL.revokeObjectURL(url);
+          if (current === revision) { saveBtn.disabled = false; barInput.value = ""; }
+        }
+      });
+      barReset.addEventListener("click", () => {
+        ++revision;
+        saveBtn.disabled = false;
+        try {
+          localStorage.removeItem(DEMO_BAR_KEY);
+          barPreview.src = defaultBar;
+          barInput.value = "";
+          barStatus.textContent = "Default image restored.";
+        } catch (_) { barStatus.textContent = "Could not reset browser storage."; }
       });
     </script>
   </body>

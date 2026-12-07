@@ -1,12 +1,12 @@
 const DEFAULT_QR_FRAME_COLOR = "#0066ff";
-const savedColor = localStorage.getItem("qrFrameColor");
+const savedColor = localStorage.getItem("schoolDemoQrFrameColor");
 const legacyDefaultColors = new Set(["#ff5c5c", "#ff0000", "#3385fe"]);
 if (savedColor && !legacyDefaultColors.has(savedColor.trim().toLowerCase())) {
   document.querySelector(".qr-frame").style.backgroundColor = savedColor;
 }
 
 const zoneNumberEl = document.getElementById("zoneNumber");
-const savedZone = localStorage.getItem("zoneNumber");
+const savedZone = localStorage.getItem("schoolDemoZoneNumber");
 if (zoneNumberEl && savedZone && /^\d+$/.test(savedZone.trim())) {
   zoneNumberEl.textContent = String(parseInt(savedZone, 10));
 }
@@ -69,7 +69,25 @@ function togglePulseBar() {
   pulseBarEl.classList.toggle("is-hidden");
 }
 
-updateTicketTimer();
-
 const timerInterval = setInterval(updateTicketTimer, 250);
 const pulseInterval = setInterval(togglePulseBar, 800);
+updateTicketTimer();
+
+// Demo image preference. The existing animation and sizing are unchanged.
+const DEMO_BAR_KEY = "schoolDemoColorBar";
+const demoBarImage = document.getElementById("demoBarImage");
+const demoBarDefault = demoBarImage.getAttribute("src");
+function applyDemoBar() {
+  let saved = null;
+  try { saved = localStorage.getItem(DEMO_BAR_KEY); } catch (_) {}
+  const next = saved && saved.startsWith("data:image/png;base64,") ? saved : demoBarDefault;
+  if (demoBarImage.getAttribute("src") !== next) demoBarImage.src = next;
+}
+demoBarImage.addEventListener("error", () => {
+  if (demoBarImage.getAttribute("src") !== demoBarDefault) demoBarImage.src = demoBarDefault;
+});
+applyDemoBar();
+window.addEventListener("pageshow", applyDemoBar);
+window.addEventListener("storage", event => {
+  if (event.key === DEMO_BAR_KEY || event.key === null) applyDemoBar();
+});

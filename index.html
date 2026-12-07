@@ -9,18 +9,16 @@
     <meta name="theme-color" content="#1c87d9" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>One Way Ticket</title>
+    <title>School Ticket Demo</title>
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20260325b" />
-    <link rel="icon" type="image/png" href="app-icon.png?v=20260325b" />
-    <link rel="stylesheet" href="styles.css?v=20260518c" />
+    <link rel="stylesheet" href="styles.css?v=demo1" />
   </head>
   <body>
     <div class="phone-shell">
       <header class="top-hero">
         <div class="nav-row">
           <button class="back-btn" type="button" aria-label="Back">‹</button>
-          <h1>One Way Ticket</h1>
+          <h1>School Ticket Demo</h1>
           <span class="nav-spacer" aria-hidden="true"></span>
         </div>
       </header>
@@ -28,16 +26,12 @@
       <main class="ticket-wrap">
         <section class="ticket-card" aria-label="Ticket Card">
           <div class="qr-frame">
-            <img
-              src="qr-code.jpg?v=20260325a"
-              alt="Ticket QR code"
-              onerror="if (!this.dataset.fallback) { this.dataset.fallback = '1'; this.src = 'assets/qr-code.jpg?v=20260325a'; }"
-            />
+            <div class="demo-qr" role="img" aria-label="Non-scannable demo placeholder">SCHOOL DEMO<br>NOT VALID<br>FOR TRAVEL</div>
           </div>
 
           <div class="tap-row">
             <span class="divider" aria-hidden="true"></span>
-            <span class="tap-text">Tap to enlarge</span>
+            <span class="tap-text">Sample only • Not valid for travel</span>
             <span class="divider" aria-hidden="true"></span>
           </div>
 
@@ -48,11 +42,7 @@
 
           <div class="ticket-footer">
             <div class="pulse-bar" id="pulseBar" aria-hidden="true">
-              <img
-                src="flashing-bar-cropped.png?v=20260518a"
-                alt=""
-                onerror="if (!this.dataset.fallback) { this.dataset.fallback = '1'; this.src = 'assets/flashing-bar-cropped.png?v=20260518a'; }"
-              />
+              <img id="demoBarImage" src="demo-bar.png" alt="" />
             </div>
 
             <div class="progress-track" aria-hidden="true">
@@ -64,13 +54,13 @@
             </p>
 
             <a class="validator-link" href="settings.html">
-              View Onboard Validator Instructions
+              Settings
             </a>
           </div>
         </section>
       </main>
     </div>
 
-    <script src="app.js?v=20260518c"></script>
+    <script src="app.js?v=demo1"></script>
   </body>
 </html>
