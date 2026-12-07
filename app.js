@@ -1,22 +1,88 @@
 const DEFAULT_QR_FRAME_COLOR = "#0066ff";
-const savedColor = localStorage.getItem("schoolDemoQrFrameColor");
+const DEFAULT_ZONE = "4";
+const CUSTOM_BAR_STORAGE_KEY = "customColorBar";
 const legacyDefaultColors = new Set(["#ff5c5c", "#ff0000", "#3385fe"]);
-if (savedColor && !legacyDefaultColors.has(savedColor.trim().toLowerCase())) {
-  document.querySelector(".qr-frame").style.backgroundColor = savedColor;
+
+const qrFrameEl = document.querySelector(".qr-frame");
+const zoneNumberEl = document.getElementById("zoneNumber");
+const pulseBarEl = document.getElementById("pulseBar");
+const pulseBarImgEl =
+  document.getElementById("pulseBarImg") ||
+  (pulseBarEl ? pulseBarEl.querySelector("img") : null);
+
+if (pulseBarImgEl && !pulseBarImgEl.dataset.defaultSrc) {
+  pulseBarImgEl.dataset.defaultSrc = pulseBarImgEl.getAttribute("src") || "";
 }
 
-const zoneNumberEl = document.getElementById("zoneNumber");
-const savedZone = localStorage.getItem("schoolDemoZoneNumber");
-if (zoneNumberEl && savedZone && /^\d+$/.test(savedZone.trim())) {
-  zoneNumberEl.textContent = String(parseInt(savedZone, 10));
+function applySavedColorBar() {
+  if (!pulseBarImgEl) {
+    return;
+  }
+
+  let customBar = null;
+  try {
+    customBar = localStorage.getItem(CUSTOM_BAR_STORAGE_KEY);
+  } catch (err) {
+    customBar = null;
+  }
+
+  if (customBar && customBar.startsWith("data:image/")) {
+    pulseBarImgEl.src = customBar;
+  } else if (pulseBarImgEl.dataset.defaultSrc) {
+    delete pulseBarImgEl.dataset.fallback;
+    pulseBarImgEl.src = pulseBarImgEl.dataset.defaultSrc;
+  }
 }
+
+function applySavedSettings() {
+  let savedColor = null;
+  let savedZone = null;
+  try {
+    savedColor = localStorage.getItem("qrFrameColor");
+    savedZone = localStorage.getItem("zoneNumber");
+  } catch (err) {
+    savedColor = null;
+    savedZone = null;
+  }
+
+  if (qrFrameEl) {
+    if (savedColor && !legacyDefaultColors.has(savedColor.trim().toLowerCase())) {
+      qrFrameEl.style.backgroundColor = savedColor;
+    } else {
+      qrFrameEl.style.backgroundColor = DEFAULT_QR_FRAME_COLOR;
+    }
+  }
+
+  if (zoneNumberEl) {
+    if (savedZone && /^\d+$/.test(savedZone.trim())) {
+      zoneNumberEl.textContent = String(parseInt(savedZone, 10));
+    } else {
+      zoneNumberEl.textContent = DEFAULT_ZONE;
+    }
+  }
+
+  applySavedColorBar();
+}
+
+applySavedSettings();
+
+window.addEventListener("pageshow", applySavedSettings);
+window.addEventListener("storage", (event) => {
+  if (
+    event.key === null ||
+    event.key === CUSTOM_BAR_STORAGE_KEY ||
+    event.key === "qrFrameColor" ||
+    event.key === "zoneNumber"
+  ) {
+    applySavedSettings();
+  }
+});
 
 const TOTAL_SECONDS = 60 * 60;
 const DEFAULT_INITIAL_REMAINING_SECONDS = TOTAL_SECONDS;
 
 const countdownEl = document.getElementById("countdown");
 const progressFillEl = document.getElementById("progressFill");
-const pulseBarEl = document.getElementById("pulseBar");
 
 function parseInitialRemainingSeconds() {
   const urlValue = new URLSearchParams(window.location.search).get("remaining");
@@ -69,25 +135,7 @@ function togglePulseBar() {
   pulseBarEl.classList.toggle("is-hidden");
 }
 
-const timerInterval = setInterval(updateTicketTimer, 250);
-const pulseInterval = setInterval(togglePulseBar, 800);
 updateTicketTimer();
 
-// Demo image preference. The existing animation and sizing are unchanged.
-const DEMO_BAR_KEY = "schoolDemoColorBar";
-const demoBarImage = document.getElementById("demoBarImage");
-const demoBarDefault = demoBarImage.getAttribute("src");
-function applyDemoBar() {
-  let saved = null;
-  try { saved = localStorage.getItem(DEMO_BAR_KEY); } catch (_) {}
-  const next = saved && saved.startsWith("data:image/png;base64,") ? saved : demoBarDefault;
-  if (demoBarImage.getAttribute("src") !== next) demoBarImage.src = next;
-}
-demoBarImage.addEventListener("error", () => {
-  if (demoBarImage.getAttribute("src") !== demoBarDefault) demoBarImage.src = demoBarDefault;
-});
-applyDemoBar();
-window.addEventListener("pageshow", applyDemoBar);
-window.addEventListener("storage", event => {
-  if (event.key === DEMO_BAR_KEY || event.key === null) applyDemoBar();
-});
+const timerInterval = setInterval(updateTicketTimer, 250);
+const pulseInterval = setInterval(togglePulseBar, 800);
